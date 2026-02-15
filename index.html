@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kana Master - Leer Hiragana & Katakana</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap');
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .kana-card, .word-card {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .kana-card:hover, .word-card:hover {
+            transform: scale(1.05);
+            z-index: 10;
+        }
+        .progress-bar-inner {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+    <div id="app" class="max-w-4xl mx-auto w-full p-4 md:p-8 flex-grow">
+        <!-- Header -->
+        <header class="text-center mb-10">
+            <h1 class="text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600 mb-2">Kana Master</h1>
+            <p class="text-slate-500 text-lg">Oefen je Japanse alfabetten met 120+ populaire woorden</p>
+        </header>
+
+        <!-- Hoofdmenu -->
+        <div id="main-menu" class="grid grid-cols-1 md:grid-cols-2 gap-8 animate-in fade-in duration-500">
+            <!-- Hiragana Kaart -->
+            <div id="hira-card" class="bg-white p-8 rounded-3xl shadow-xl border border-white flex flex-col items-center text-center transition-all duration-300">
+                <div class="w-20 h-20 bg-indigo-100 rounded-2xl flex items-center justify-center mb-4">
+                    <span class="text-4xl text-indigo-600 font-bold">あ</span>
+                </div>
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">Hiragana</h2>
+                <div class="bg-indigo-50 px-4 py-1 rounded-full mb-6">
+                    <p class="text-sm font-semibold text-indigo-700">Letters: <span id="score-hira">0</span>/46 | Woorden: <span id="word-score-hira">0</span>/62</p>
+                </div>
+                
+                <div id="hira-actions-initial" class="w-full">
+                    <button onclick="toggleOptions('hira')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-2xl shadow-lg shadow-indigo-200 transition-all active:scale-95">
+                        Oefen Letters en Woorden
+                    </button>
+                </div>
+                
+                <div id="hira-options" class="hidden w-full space-y-3 animate-fade-in">
+                    <button onclick="startMode('hiragana', 'letters')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-xl transition-all active:scale-95">
+                        Oefen Letters
+                    </button>
+                    <button onclick="startMode('hiragana', 'words')" class="w-full bg-white border-2 border-indigo-600 text-indigo-600 hover:bg-indigo-50 font-bold py-3 px-6 rounded-xl transition-all active:scale-95">
+                        Oefen 62 Woorden
+                    </button>
+                </div>
+            </div>
+
+            <!-- Katakana Kaart -->
+            <div id="kata-card" class="bg-white p-8 rounded-3xl shadow-xl border border-white flex flex-col items-center text-center transition-all duration-300">
+                <div class="w-20 h-20 bg-rose-100 rounded-2xl flex items-center justify-center mb-4">
+                    <span class="text-4xl text-rose-600 font-bold">ア</span>
+                </div>
+                <h2 class="text-3xl font-bold text-slate-800 mb-2">Katakana</h2>
+                <div class="bg-rose-50 px-4 py-1 rounded-full mb-6">
+                    <p class="text-sm font-semibold text-rose-700">Letters: <span id="score-kata">0</span>/46 | Woorden: <span id="word-score-kata">0</span>/62</p>
+                </div>
+
+                <div id="kata-actions-initial" class="w-full">
+                    <button onclick="toggleOptions('kata')" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-4 px-6 rounded-2xl shadow-lg shadow-rose-200 transition-all active:scale-95">
+                        Oefen Letters en Woorden
+                    </button>
+                </div>
+
+                <div id="kata-options" class="hidden w-full space-y-3 animate-fade-in">
+                    <button onclick="startMode('katakana', 'letters')" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-6 rounded-xl transition-all active:scale-95">
+                        Oefen Letters
+                    </button>
+                    <button onclick="startMode('katakana', 'words')" class="w-full bg-white border-2 border-rose-600 text-rose-600 hover:bg-rose-50 font-bold py-3 px-6 rounded-xl transition-all active:scale-95">
+                        Oefen 62 Woorden
+                    </button>
+                </div>
+            </div>
+            
+            <div class="md:col-span-2 text-center mt-4">
+                <button onclick="resetAllProgress()" class="text-slate-400 hover:text-rose-500 text-sm font-medium transition-colors">
+                    Wis alle voortgang en mnemonics
+                </button>
+            </div>
+        </div>
+
+        <!-- Letter / Woord Grid View -->
+        <div id="grid-view" class="hidden animate-in slide-in-from-bottom-4 duration-500">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                <button onclick="showMainMenu()" class="flex items-center text-slate-500 hover:text-indigo-600 font-medium transition-colors">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Terug naar het menu
+                </button>
+                <div id="current-mode-label" class="px-6 py-2 rounded-full text-lg font-bold shadow-sm"></div>
+            </div>
+
+            <!-- Voortgangsbalk -->
+            <div id="progress-container" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 mb-8">
+                <div class="flex justify-between items-center mb-2">
+                    <span id="progress-label" class="text-xs font-bold text-slate-400 uppercase tracking-widest">Voortgang</span>
+                    <span id="progress-text" class="text-xs font-bold text-indigo-600">0%</span>
+                </div>
+                <div class="w-full bg-slate-100 h-4 rounded-full overflow-hidden">
+                    <div id="progress-bar-fill" class="progress-bar-inner h-full bg-gradient-to-r from-indigo-500 to-purple-500 w-0"></div>
+                </div>
+            </div>
+            
+            <!-- Grid voor letters of woorden -->
+            <div id="content-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-5"></div>
+        </div>
+
+        <!-- Quiz Modal -->
+        <div id="quiz-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 z-50 overflow-y-auto">
+            <div class="bg-white rounded-[2.5rem] p-8 max-w-md w-full shadow-2xl text-center my-auto">
+                <div id="quiz-display" class="text-6xl md:text-7xl font-bold mb-4 drop-shadow-sm min-h-[120px] flex items-center justify-center">あ</div>
+                
+                <!-- Uitleg box voor Dakuten/Handakuten -->
+                <div id="grammar-box" class="hidden mb-4 p-4 bg-indigo-50 border border-indigo-200 rounded-2xl text-left animate-fade-in">
+                    <p class="text-indigo-800 text-xs font-bold uppercase tracking-wider mb-1">📝 Grammatica Hulp</p>
+                    <p id="grammar-text" class="text-slate-700 text-sm"></p>
+                </div>
+
+                <div id="mnemonic-box" class="hidden mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-left">
+                    <div class="flex justify-between items-center mb-1">
+                        <p id="hint-label" class="text-amber-800 text-xs font-bold uppercase tracking-wider">💡 Geheugensteuntje</p>
+                        <button id="edit-hint-btn" onclick="toggleEditMnemonic()" class="text-indigo-600 text-xs font-semibold hover:underline">Aanpassen</button>
+                    </div>
+                    <p id="mnemonic-text" class="text-slate-700 italic mb-3 transition-opacity duration-300"></p>
+                    
+                    <div id="edit-mnemonic-container" class="hidden space-y-2">
+                        <textarea id="custom-mnemonic-input" rows="2" class="w-full text-sm p-2 border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-400" placeholder="Typ je eigen ezelsbruggetje..."></textarea>
+                        <div class="flex gap-2">
+                            <button onclick="saveCustomMnemonic()" class="flex-1 bg-amber-400 text-amber-900 text-xs font-bold py-2 rounded-lg hover:bg-amber-500 transition-colors">Opslaan</button>
+                            <button onclick="toggleEditMnemonic()" class="px-3 bg-slate-200 text-slate-600 text-xs font-bold py-2 rounded-lg hover:bg-slate-300 transition-colors">Annuleren</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <input type="text" id="romaji-input" autocomplete="off"
+                        class="w-full text-center text-3xl p-5 border-2 border-slate-100 bg-slate-50 rounded-2xl focus:border-indigo-500 focus:bg-white focus:outline-none transition-all"
+                        placeholder="Typ de klank...">
+                    <div id="feedback" class="h-6 text-base font-bold transition-all"></div>
+                    <button id="submit-btn" class="w-full bg-slate-900 text-white py-5 rounded-2xl font-bold text-xl hover:bg-slate-800 active:scale-95 transition-all">
+                        Controleer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="p-6 text-center text-slate-400 text-sm">
+        Kana Master v3.3 &bull; Uitgebreide Woordenschat &bull; Geen Dakuten Oefeningen
+    </footer>
+
+    <script>
+        // Letter Database
+        const hiraganaLetters = [
+            { char: 'あ', romaji: 'a', hint: 'Lijkt op een "A" met een ronding.' }, { char: 'い', romaji: 'i', hint: 'Twee "i"\'s naast elkaar.' }, { char: 'う', romaji: 'u', hint: 'Iemand die voorover buigt: "Uuuuh".' }, { char: 'え', romaji: 'e', hint: 'Exotische vogel.' }, { char: 'お', romaji: 'o', hint: 'Een man die een "Object" tilt.' },
+            { char: 'か', romaji: 'ka', hint: 'Kano met een peddel.' }, { char: 'き', romaji: 'ki', hint: 'Een "Key" (sleutel).' }, { char: 'く', romaji: 'ku', hint: 'Mond van een "Koekoek".' }, { char: 'け', romaji: 'ke', hint: 'Een "Keg" (vat) bier.' }, { char: 'こ', romaji: 'ko', hint: 'Twee koraalstukjes.' },
+            { char: 'さ', romaji: 'sa', hint: 'Samurai zwaard.' }, { char: 'し', romaji: 'shi', hint: 'Snoek in het water.' }, { char: 'す', romaji: 'su', hint: 'Super lus.' }, { char: 'せ', romaji: 'se', hint: 'Op een sofa zitten.' }, { char: 'そ', romaji: 'so', hint: 'Een "S" die naar beneden soest.' },
+            { char: 'た', romaji: 'ta', hint: 'Letters "t" en "a".' }, { char: 'ち', romaji: 'chi', hint: 'Cheerleader.' }, { char: 'つ', romaji: 'tsu', hint: 'Tsunami golf.' }, { char: 'て', romaji: 'te', hint: 'Een "T" met een staart.' }, { char: 'と', romaji: 'to', hint: 'Teen met een splinter.' },
+            { char: 'な', romaji: 'na', hint: 'Knielende non.' }, { char: 'に', romaji: 'ni', hint: 'Twee (Ni) streepjes.' }, { char: 'ぬ', romaji: 'nu', hint: 'Noedels met stokjes.' }, { char: 'ね', romaji: 'ne', hint: 'Net voor vissen.' }, { char: 'の', romaji: 'no', hint: 'Verbodsbord: No!.' },
+            { char: 'は', romaji: 'ha', hint: 'Een "H" met een lus.' }, { char: 'ひ', romaji: 'hi', hint: 'Lachende mond.' }, { char: 'ふ', romaji: 'fu', hint: 'Mount Fuji.' }, { char: 'へ', romaji: 'he', hint: 'Helling.' }, { char: 'ほ', romaji: 'ho', hint: 'Lijkt op "ha" met een hoed.' },
+            { char: 'ま', romaji: 'ma', hint: 'Mast van een schip.' }, { char: 'み', romaji: 'mi', hint: 'Getal 21.' }, { char: 'む', romaji: 'mu', hint: 'Muuu koe.' }, { char: 'め', romaji: 'me', hint: 'Meisje met krullen.' }, { char: 'も', romaji: 'mo', hint: 'Visgraten mond.' },
+            { char: 'や', romaji: 'ya', hint: 'Yacht (jacht).' }, { char: '', romaji: '' }, { char: 'ゆ', romaji: 'yu', hint: 'Unique vis.' }, { char: '', romaji: '' }, { char: 'よ', romaji: 'yo', hint: 'Yo-yo.' },
+            { char: 'ら', romaji: 'ra', hint: 'Rabbijn.' }, { char: 'り', romaji: 'ri', hint: 'Rietje.' }, { char: 'る', romaji: 'ru', hint: 'Route lus.' }, { char: 'れ', romaji: 're', hint: 'Racer.' }, { char: 'ろ', romaji: 'ro', hint: 'Ronde route.' },
+            { char: 'わ', romaji: 'wa', hint: 'Wesp.' }, { char: '', romaji: '' }, { char: '', romaji: '' }, { char: '', romaji: '' }, { char: 'を', romaji: 'wo', hint: 'Wiel duwen.' },
+            { char: 'ん', romaji: 'n', hint: 'De letter n.' }
+        ];
+
+        const katakanaLetters = [
+            { char: 'ア', romaji: 'a', hint: 'Afgebroken A.' }, { char: 'イ', romaji: 'i', hint: 'Schildersezel (Iasel).' }, { char: 'ウ', romaji: 'u', hint: 'Uniform aan hanger.' }, { char: 'エ', romaji: 'e', hint: 'Lift (Elevator).' }, { char: 'オ', romaji: 'o', hint: 'Roeispaan (Oar).' },
+            { char: 'カ', romaji: 'ka', hint: 'Karate-kick.' }, { char: 'キ', romaji: 'ki', hint: 'Kist-sleutel.' }, { char: 'ク', romaji: 'ku', hint: 'Bek van een koekoek.' }, { char: 'ケ', romaji: 'ke', hint: 'Keukenstoel.' }, { char: 'コ', romaji: 'ko', hint: 'Korner (hoek).' },
+            { char: 'サ', romaji: 'sa', hint: 'Satelliet.' }, { char: 'シ', romaji: 'shi', hint: 'Zij kijkt omhoog.' }, { char: 'ス', romaji: 'su', hint: 'Superman vliegt.' }, { char: 'セ', romaji: 'se', hint: 'Setje planken.' }, { char: 'ソ', romaji: 'so', hint: 'Korreltje soja.' },
+            { char: 'タ', romaji: 'ta', hint: 'Vlieger (Tako).' }, { char: 'チ', romaji: 'chi', hint: 'Cheerleader.' }, { char: 'ツ', romaji: 'tsu', hint: 'Tsunami-druppels.' }, { char: 'テ', romaji: 'te', hint: 'Televisie-antenne.' }, { char: 'ト', romaji: 'to', hint: 'Totempaal.' },
+            { char: 'ナ', romaji: 'na', hint: 'Groot kruis (Nah).' }, { char: 'ニ', romaji: 'ni', hint: 'Twee (Ni) strepen.' }, { char: 'ヌ', romaji: 'nu', hint: 'Snuit van hond.' }, { char: 'ネ', romaji: 'ne', hint: 'Balanceert op één been.' }, { char: 'ノ', romaji: 'no', hint: 'Lange neus.' },
+            { char: 'ハ', romaji: 'ha', hint: 'Dak van een Haus.' }, { char: 'ヒ', romaji: 'hi', hint: 'Hiel van een schoen.' }, { char: 'フ', romaji: 'fu', hint: 'Fush hook.' }, { char: 'ヘ', romaji: 'he', hint: 'Bergwand.' }, { char: 'ホ', romaji: 'ho', hint: 'Kerstboom.' },
+            { char: 'マ', romaji: 'ma', hint: 'Martini-glas.' }, { char: 'ミ', romaji: 'mi', hint: 'Drie? Dat ben ik (Me).' }, { char: 'ム', romaji: 'mu', hint: 'Spier (Muscle).' }, { char: 'メ', romaji: 'me', hint: 'Don\'t mess with me.' }, { char: 'モ', romaji: 'mo', hint: 'Mo\' fish.' },
+            { char: 'ヤ', romaji: 'ya', hint: 'Lijkt op Hiragana.' }, { char: '', romaji: '' }, { char: 'ユ', romaji: 'yu', hint: 'Lijkt op 1 (Unique).' }, { char: '', romaji: '' }, { char: 'ヨ', romaji: 'yo', hint: 'Omgekeerde E.' },
+            { char: 'ラ', romaji: 'ra', hint: 'Lantaarn.' }, { char: 'リ', romaji: 'ri', hint: 'Lintjes (Ribbons).' }, { char: 'ル', romaji: 'ru', hint: 'Kangoeroe Run.' }, { char: 'レ', romaji: 're', hint: 'Rechts afbuigen.' }, { char: 'ロ', romaji: 'ro', hint: 'Roggenbrood.' },
+            { char: 'ワ', romaji: 'wa', hint: 'Waterglas.' }, { char: '', romaji: '' }, { char: '', romaji: '' }, { char: '', romaji: '' }, { char: 'ヲ', romaji: 'wo', hint: 'Lijkt op F.' },
+            { char: 'ン', romaji: 'n', hint: 'De knipoog.' }
+        ];
+
+        // Woorden Database
+        const hiraganaWords = [
+            { char: 'おはよ', romaji: 'ohayo', hint: 'Goedemorgen (informeel)' },
+            { char: 'びんぼう', romaji: 'binbou', hint: 'Arm / Geen geld' }, 
+            { char: 'えんぴつ', romaji: 'enpitsu', hint: 'Potlood' }, 
+            { char: 'ごはん', romaji: 'gohan', hint: 'Rijst / Maaltijd' },
+            { char: 'だいがく', romaji: 'daigaku', hint: 'Universiteit' },
+            { char: 'かわいい', romaji: 'kawaii', hint: 'Schattig / Cute' },
+            { char: 'おいしい', romaji: 'oishii', hint: 'Lekker / Heerlijk' },
+            { char: 'ありがとう', romaji: 'arigatou', hint: 'Bedankt' },
+            { char: 'さよなら', romaji: 'sayonara', hint: 'Vaarwel' },
+            { char: 'ともだち', romaji: 'tomodachi', hint: 'Vriend' },
+            { char: 'ねこ', romaji: 'neko', hint: 'Kat' },
+            { char: 'いぬ', romaji: 'inu', hint: 'Hond' },
+            { char: 'すき', romaji: 'suki', hint: 'Leuk vinden / Houden van' },
+            { char: 'やばい', romaji: 'yabai', hint: 'Niet normaal / Vet / Oeps' },
+            { char: 'まんが', romaji: 'manga', hint: 'Japanse strip' },
+            { char: 'あにめ', romaji: 'anime', hint: 'Japanse animatie' },
+            { char: 'がっこう', romaji: 'gakkou', hint: 'School' },
+            { char: 'せんせい', romaji: 'sensei', hint: 'Docent / Meester' },
+            { char: 'べんきょう', romaji: 'benkyou', hint: 'Studeren' },
+            { char: 'おやすみ', romaji: 'oyasumi', hint: 'Welterusten' },
+            { char: 'にほん', romaji: 'nihon', hint: 'Japan' },
+            { char: 'みず', romaji: 'mizu', hint: 'Water' },
+            { char: 'さくら', romaji: 'sakura', hint: 'Kersenbloesem' },
+            { char: 'こころ', romaji: 'kokoro', hint: 'Hart / Ziel' },
+            { char: 'ひかり', romaji: 'hikari', hint: 'Licht' },
+            { char: 'そら', romaji: 'sora', hint: 'Lucht' },
+            { char: 'うみ', romaji: 'umi', hint: 'Zee' },
+            { char: 'はな', romaji: 'hana', hint: 'Bloem' },
+            { char: 'やま', romaji: 'yama', hint: 'Berg' },
+            { char: 'きょう', romaji: 'kyou', hint: 'Vandaag' },
+            { char: 'あした', romaji: 'ashita', hint: 'Morgen' },
+            { char: 'きのう', romaji: 'kinou', hint: 'Gisteren' },
+            { char: 'なまえ', romaji: 'namae', hint: 'Naam' },
+            { char: 'ひと', romaji: 'hito', hint: 'Persoon' },
+            { char: 'こども', romaji: 'kodomo', hint: 'Kind' },
+            { char: 'かいもの', romaji: 'kaimono', hint: 'Winkelen' },
+            { char: 'おんがく', romaji: 'ongaku', hint: 'Muziek' },
+            { char: 'えいが', romaji: 'eiga', hint: 'Film' },
+            { char: 'でんわ', romaji: 'denwa', hint: 'Telefoon' },
+            { char: 'じかん', romaji: 'jikan', hint: 'Tijd' },
+            { char: 'おもしろい', romaji: 'omoshiroi', hint: 'Grappig / Interessant' },
+            { char: 'たのしい', romaji: 'tanoshii', hint: 'Leuk / Plezierig' },
+            { char: 'ちいさい', romaji: 'chiisai', hint: 'Klein' },
+            { char: 'おおきい', romaji: 'ookii', hint: 'Groot' },
+            { char: 'あつい', romaji: 'atsui', hint: 'Warm / Heet' },
+            { char: 'さむい', romaji: 'samui', hint: 'Koud' },
+            { char: 'だいじょうぶ', romaji: 'daijoubu', hint: 'Het is oké / Geen probleem' },
+            { char: 'もちろん', romaji: 'mochiron', hint: 'Natuurlijk' },
+            { char: 'ちょっと', romaji: 'chotto', hint: 'Een beetje / Even' },
+            { char: 'まじで', romaji: 'majide', hint: 'Serieus? / Echt?' },
+            { char: 'すごい', romaji: 'sugoi', hint: 'Geweldig / Wauw' },
+            { char: 'わら', romaji: 'wara', hint: 'Lachen (zoals lol/haha)' },
+            // Extra woorden zonder dakuten/handakuten
+            { char: 'さかな', romaji: 'sakana', hint: 'Vis' },
+            { char: 'えき', romaji: 'eki', hint: 'Station' },
+            { char: 'くるま', romaji: 'kuruma', hint: 'Auto' },
+            { char: 'とり', romaji: 'tori', hint: 'Vogel' },
+            { char: 'くつ', romaji: 'kutsu', hint: 'Schoenen' },
+            { char: 'あか', romaji: 'aka', hint: 'Rood' },
+            { char: 'しろ', romaji: 'shiro', hint: 'Wit' },
+            { char: 'きいろ', romaji: 'kiiro', hint: 'Geel' },
+            { char: 'そと', romaji: 'soto', hint: 'Buiten' },
+            { char: 'うち', romaji: 'uchi', hint: 'Huis / Binnen' }
+        ];
+
+        const katakanaWords = [
+            { char: 'ゲーム', romaji: 'geemu', hint: 'Game / Spel' },
+            { char: 'ビデオ', romaji: 'bideo', hint: 'Video' }, 
+            { char: 'コップ', romaji: 'koppu', hint: 'Beker / Glas' }, 
+            { char: 'アニメ', romaji: 'anime', hint: 'Anime' },
+            { char: 'スマホ', romaji: 'sumaho', hint: 'Smartphone' },
+            { char: 'パソコン', romaji: 'pasokon', hint: 'PC / Laptop' },
+            { char: 'コーラ', romaji: 'koora', hint: 'Cola' },
+            { char: 'ピザ', romaji: 'piza', hint: 'Pizza' },
+            { char: 'カメラ', romaji: 'kamera', hint: 'Camera' },
+            { char: 'ダンス', romaji: 'dansu', hint: 'Dans' },
+            { char: 'ピアノ', romaji: 'piano', hint: 'Piano' },
+            { char: 'バス', romaji: 'basu', hint: 'Bus' },
+            { char: 'ドア', romaji: 'doa', hint: 'Deur' },
+            { char: 'パン', romaji: 'pan', hint: 'Brood' },
+            { char: 'ミルク', romaji: 'miruku', hint: 'Melk' },
+            { char: 'コーヒー', romaji: 'koohii', hint: 'Koffie' },
+            { char: 'サラダ', romaji: 'sarada', hint: 'Salade' },
+            { char: 'テレビ', romaji: 'terebi', hint: 'Televisie' },
+            { char: 'ラジオ', romaji: 'rajio', hint: 'Radio' },
+            { char: 'ニュース', romaji: 'nyuusu', hint: 'Nieuws' },
+            { char: 'スポーツ', romaji: 'supootsu', hint: 'Sport' },
+            { char: 'サッカー', romaji: 'sakkaa', hint: 'Voetbal' },
+            { char: 'テニス', romaji: 'tenisu', hint: 'Tennis' },
+            { char: 'バスケット', romaji: 'basuketto', hint: 'Basketbal' },
+            { char: 'ギター', romaji: 'gitaa', hint: 'Gitaar' },
+            { char: 'ホテル', romaji: 'hoteru', hint: 'Hotel' },
+            { char: 'レストラン', romaji: 'resutoran', hint: 'Restaurant' },
+            { char: 'デパート', romaji: 'depaato', hint: 'Warenhuis' },
+            { char: 'ノート', romaji: 'nooto', hint: 'Notitieblok / Schrift' },
+            { char: 'ペン', romaji: 'pen', hint: 'Pen' },
+            { char: 'トイレ', romaji: 'toire', hint: 'Toilet' },
+            { char: 'シャツ', romaji: 'shatsu', hint: 'Shirt' },
+            { char: 'ズボン', romaji: 'zubon', hint: 'Broek' },
+            { char: 'ケーキ', romaji: 'keeki', hint: 'Taart / Cake' },
+            { char: 'アイス', romaji: 'aisu', hint: 'Ijs / Ice cream' },
+            { char: 'バナナ', romaji: 'banana', hint: 'Banaan' },
+            { char: 'オレンジ', romaji: 'orenji', hint: 'Sinaasappel' },
+            { char: 'メロン', romaji: 'meron', hint: 'Meloen' },
+            { char: 'ワイン', romaji: 'wain', hint: 'Wijn' },
+            { char: 'パーティー', romaji: 'paatii', hint: 'Feestje' },
+            { char: 'プレゼント', romaji: 'purezento', hint: 'Cadeau' },
+            { char: 'クラス', romaji: 'kurasu', hint: 'Klas' },
+            { char: 'テスト', romaji: 'tesuto', hint: 'Test / Toets' },
+            { char: 'ページ', romaji: 'peeji', hint: 'Pagina' },
+            { char: 'コピー', romaji: 'kopii', hint: 'Kopie' },
+            { char: 'サービス', romaji: 'saabisu', hint: 'Service / Gratis extra' },
+            { char: 'チャンス', romaji: 'chansu', hint: 'Kans' },
+            { char: 'スタイル', romaji: 'sutairu', hint: 'Stijl' },
+            { char: 'デザイン', romaji: 'dezain', hint: 'Ontwerp' },
+            { char: 'メッセージ', romaji: 'messeeji', hint: 'Berichtje' },
+            { char: 'アイドル', romaji: 'aidoru', hint: 'Idool / Popster' },
+            { char: 'オランダ', romaji: 'oranda', hint: 'Nederland' },
+            // Extra woorden zonder dakuten/handakuten
+            { char: 'タクシー', romaji: 'takushii', hint: 'Taxi' },
+            { char: 'スキー', romaji: 'sukii', hint: 'Skiën' },
+            { char: 'ナイフ', romaji: 'naifu', hint: 'Mes' },
+            { char: 'キロ', romaji: 'kiro', hint: 'Kilo / Kilometer' },
+            { char: 'メモ', romaji: 'memo', hint: 'Memo / Notitie' },
+            { char: 'シャツ', romaji: 'shatsu', hint: 'Shirt' },
+            { char: 'スーツ', romaji: 'suutsu', hint: 'Pak (kleding)' },
+            { char: 'ネクタイ', romaji: 'nekutai', hint: 'Stropdas' },
+            { char: 'マフラー', romaji: 'mafuraa', hint: 'Sjaal' },
+            { char: 'コート', romaji: 'kooto', hint: 'Jas' }
+        ];
+
+        let currentMode = ''; 
+        let currentSubMode = ''; 
+        let isSolved = false;
+        
+        const savedScoresHira = JSON.parse(localStorage.getItem('kana_scores_hira') || '[]');
+        const savedScoresKata = JSON.parse(localStorage.getItem('kana_scores_kata') || '[]');
+        const savedWordScoresHira = JSON.parse(localStorage.getItem('word_scores_hira') || '[]');
+        const savedWordScoresKata = JSON.parse(localStorage.getItem('word_scores_kata') || '[]');
+        
+        let currentScores = { hiragana: new Set(savedScoresHira), katakana: new Set(savedScoresKata) };
+        let currentWordScores = { hiragana: new Set(savedWordScoresHira), katakana: new Set(savedWordScoresKata) };
+        let customMnemonics = JSON.parse(localStorage.getItem('custom_mnemonics') || '{}');
+        let activeQuizItem = null;
+        let hasMadeErrorThisTurn = false;
+
+        const mainMenu = document.getElementById('main-menu');
+        const gridView = document.getElementById('grid-view');
+        const contentGrid = document.getElementById('content-grid');
+        const quizModal = document.getElementById('quiz-modal');
+        const romajiInput = document.getElementById('romaji-input');
+        const feedback = document.getElementById('feedback');
+        const submitBtn = document.getElementById('submit-btn');
+        const mnemonicBox = document.getElementById('mnemonic-box');
+        const mnemonicText = document.getElementById('mnemonic-text');
+        const grammarBox = document.getElementById('grammar-box');
+        const grammarText = document.getElementById('grammar-text');
+        const editMnemonicContainer = document.getElementById('edit-mnemonic-container');
+        const customMnemonicInput = document.getElementById('custom-mnemonic-input');
+        const progressBarFill = document.getElementById('progress-bar-fill');
+        const progressText = document.getElementById('progress-text');
+        const progressLabel = document.getElementById('progress-label');
+
+        function toggleOptions(type) {
+            const hiraActions = document.getElementById('hira-actions-initial');
+            const hiraOptions = document.getElementById('hira-options');
+            const kataActions = document.getElementById('kata-actions-initial');
+            const kataOptions = document.getElementById('kata-options');
+            if (type === 'hira') {
+                hiraActions.classList.add('hidden'); hiraOptions.classList.remove('hidden');
+                kataActions.classList.remove('hidden'); kataOptions.classList.add('hidden');
+            } else {
+                kataActions.classList.add('hidden'); kataOptions.classList.remove('hidden');
+                hiraActions.classList.remove('hidden'); hiraOptions.classList.add('hidden');
+            }
+        }
+
+        function saveScoresToLocal() {
+            localStorage.setItem('kana_scores_hira', JSON.stringify([...currentScores.hiragana]));
+            localStorage.setItem('kana_scores_kata', JSON.stringify([...currentScores.katakana]));
+            localStorage.setItem('word_scores_hira', JSON.stringify([...currentWordScores.hiragana]));
+            localStorage.setItem('word_scores_kata', JSON.stringify([...currentWordScores.katakana]));
+        }
+
+        function resetAllProgress() {
+            if (confirm("Weet je zeker dat je alle voortgang en eigen mnemonics wilt wissen?")) {
+                localStorage.clear(); location.reload();
+            }
+        }
+
+        function updateScoreDisplays() {
+            document.getElementById('score-hira').innerText = currentScores.hiragana.size;
+            document.getElementById('score-kata').innerText = currentScores.katakana.size;
+            document.getElementById('word-score-hira').innerText = currentWordScores.hiragana.size;
+            document.getElementById('word-score-kata').innerText = currentWordScores.katakana.size;
+            if (currentMode) {
+                const isLetters = currentSubMode === 'letters';
+                const total = isLetters ? 46 : (currentMode === 'hiragana' ? hiraganaWords.length : katakanaWords.length);
+                const mastered = isLetters ? currentScores[currentMode].size : currentWordScores[currentMode].size;
+                const percentage = Math.round((mastered / total) * 100);
+                progressBarFill.style.width = `${percentage}%`;
+                progressText.innerText = `${percentage}%`;
+                progressLabel.innerText = isLetters ? "Voortgang Letters" : "Beheerste Woorden";
+                progressBarFill.className = `progress-bar-inner h-full bg-gradient-to-r ${currentMode === 'hiragana' ? 'from-indigo-500 to-indigo-600' : 'from-rose-500 to-rose-600'} w-0`;
+            }
+        }
+
+        function startMode(mode, subMode) {
+            currentMode = mode; currentSubMode = subMode;
+            mainMenu.classList.add('hidden'); gridView.classList.remove('hidden');
+            const label = document.getElementById('current-mode-label');
+            label.innerText = `${mode.toUpperCase()} ${subMode === 'letters' ? 'LETTERS' : 'WOORDEN'}`;
+            label.className = `px-6 py-2 rounded-full text-lg font-bold shadow-sm ${mode === 'hiragana' ? 'bg-indigo-100 text-indigo-700' : 'bg-rose-100 text-rose-700'}`;
+            renderGrid(); updateScoreDisplays();
+        }
+
+        function showMainMenu() {
+            currentMode = ''; currentSubMode = '';
+            gridView.classList.add('hidden'); mainMenu.classList.remove('hidden');
+            updateScoreDisplays();
+        }
+
+        function getGrammarTip(text) {
+            let tips = [];
+            if (/[がぎぐげござじずぜぞだぢづでどばびぶべぼガギグゲゴザジズゼゾダヂヅデドバビブベボ]/.test(text)) {
+                tips.push("Dit woord bevat <b>Dakuten</b> (゛). Een 'K' wordt een 'G', 'S' wordt 'Z', 'T' wordt 'D' en 'H' wordt 'B'.");
+            }
+            if (/[ぱぴぷぺぽパピプペポ]/.test(text)) {
+                tips.push("Dit woord bevat <b>Handakuten</b> (゜). De 'H' klank verandert hierdoor in een 'P' klank (bijv. Ha → Pa).");
+            }
+            return tips.join("<br><br>");
+        }
+
+        function renderGrid() {
+            contentGrid.innerHTML = '';
+            let dataset = currentSubMode === 'letters' ? (currentMode === 'hiragana' ? hiraganaLetters : katakanaLetters) : (currentMode === 'hiragana' ? hiraganaWords : katakanaWords);
+            let scoreSet = currentSubMode === 'letters' ? currentScores[currentMode] : currentWordScores[currentMode];
+            dataset.forEach(item => {
+                const cell = document.createElement('div');
+                if (!item.char) { cell.className = "hidden md:block"; } else {
+                    const isMastered = scoreSet.has(item.char);
+                    const isWord = currentSubMode === 'words';
+                    cell.className = `kana-card ${isWord ? 'aspect-auto py-5' : 'aspect-square'} flex flex-col items-center justify-center p-2 rounded-2xl cursor-pointer shadow-sm border-2 transition-all ${isMastered ? 'bg-emerald-50 border-emerald-300' : 'bg-white border-slate-100 hover:border-indigo-300'}`;
+                    cell.innerHTML = `<span class="${isWord ? 'text-xl' : 'text-3xl'} font-bold ${isMastered ? 'text-emerald-600' : 'text-slate-800'}">${item.char}</span>${isWord && isMastered ? `<span class="text-[10px] text-slate-400 mt-1">${item.hint}</span>` : ''}`;
+                    cell.onclick = () => openQuiz(item);
+                }
+                contentGrid.appendChild(cell);
+            });
+        }
+
+        function openQuiz(item) {
+            activeQuizItem = item; hasMadeErrorThisTurn = false; isSolved = false;
+            const display = document.getElementById('quiz-display');
+            display.innerText = item.char;
+            display.className = `text-6xl md:text-7xl font-bold mb-6 drop-shadow-sm ${currentMode === 'hiragana' ? 'text-indigo-600' : 'text-rose-600'}`;
+            romajiInput.value = ''; romajiInput.disabled = false; feedback.innerText = '';
+            submitBtn.innerText = 'Controleer';
+            submitBtn.className = 'w-full bg-slate-900 text-white py-5 rounded-2xl font-bold text-xl hover:bg-slate-800 active:scale-95 transition-all';
+            
+            grammarBox.classList.add('hidden');
+            const editBtn = document.getElementById('edit-hint-btn');
+            if (currentSubMode === 'letters') {
+                document.getElementById('hint-label').innerText = "💡 Geheugensteuntje";
+                editBtn.classList.remove('hidden');
+                mnemonicText.innerText = customMnemonics[item.char] || item.hint || "Geen ezelsbruggetje beschikbaar.";
+                mnemonicText.classList.replace('opacity-0', 'opacity-100');
+            } else {
+                document.getElementById('hint-label').innerText = "📖 Betekenis";
+                editBtn.classList.add('hidden');
+                mnemonicText.innerText = item.hint;
+                mnemonicText.classList.replace('opacity-100', 'opacity-0');
+            }
+            mnemonicBox.classList.remove('hidden');
+            editMnemonicContainer.classList.add('hidden');
+            quizModal.classList.remove('hidden');
+            setTimeout(() => romajiInput.focus(), 100);
+        }
+
+        function toggleEditMnemonic() {
+            editMnemonicContainer.classList.toggle('hidden');
+            if (!editMnemonicContainer.classList.contains('hidden')) {
+                customMnemonicInput.value = customMnemonics[activeQuizItem.char] || activeQuizItem.hint;
+                customMnemonicInput.focus();
+            }
+        }
+
+        function saveCustomMnemonic() {
+            const newVal = customMnemonicInput.value.trim();
+            if (newVal) {
+                customMnemonics[activeQuizItem.char] = newVal;
+                localStorage.setItem('custom_mnemonics', JSON.stringify(customMnemonics));
+                mnemonicText.innerText = newVal;
+                editMnemonicContainer.classList.add('hidden');
+            }
+        }
+
+        function checkAnswer() {
+            if (isSolved) { closeQuiz(); renderGrid(); updateScoreDisplays(); return; }
+            if (!activeQuizItem) return;
+            const answer = romajiInput.value.trim().toLowerCase();
+            const correct = activeQuizItem.romaji.toLowerCase();
+            if (answer === correct) {
+                isSolved = true; romajiInput.disabled = true;
+                mnemonicText.classList.replace('opacity-0', 'opacity-100');
+                
+                if (currentSubMode === 'words') {
+                    const tip = getGrammarTip(activeQuizItem.char);
+                    if (tip) {
+                        grammarText.innerHTML = tip;
+                        grammarBox.classList.remove('hidden');
+                    }
+                }
+
+                if (!hasMadeErrorThisTurn) {
+                    feedback.innerText = "Correct!"; feedback.className = "text-emerald-500 font-bold scale-110 transition-transform";
+                    if (currentSubMode === 'letters') { currentScores[currentMode].add(activeQuizItem.char); } 
+                    else { currentWordScores[currentMode].add(activeQuizItem.char); }
+                    saveScoresToLocal();
+                } else {
+                    feedback.innerText = "Goed hersteld!"; feedback.className = "text-indigo-500 font-bold";
+                }
+                submitBtn.innerText = 'Volgende';
+                submitBtn.className = 'w-full bg-emerald-600 text-white py-5 rounded-2xl font-bold text-xl hover:bg-emerald-700 active:scale-95 transition-all';
+            } else {
+                hasMadeErrorThisTurn = true;
+                feedback.innerText = "Niet juist! Probeer het opnieuw."; feedback.className = "text-rose-500 font-bold";
+                romajiInput.classList.add('ring-2', 'ring-rose-300');
+                setTimeout(() => romajiInput.classList.remove('ring-2', 'ring-rose-300'), 500);
+                romajiInput.value = ''; romajiInput.focus();
+            }
+        }
+
+        function closeQuiz() { quizModal.classList.add('hidden'); activeQuizItem = null; isSolved = false; }
+        submitBtn.addEventListener('click', checkAnswer);
+        romajiInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') checkAnswer(); });
+        quizModal.addEventListener('click', (e) => { if (e.target === quizModal) closeQuiz(); });
+        updateScoreDisplays();
+    </script>
+</body>
+</html>
